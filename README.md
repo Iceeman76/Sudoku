@@ -20,7 +20,7 @@ A high-performance C# Sudoku solver that uses human-style solving techniques bef
 
 ## Requirements
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11.0 SDK](https://dotnet.microsoft.com/download)
 
 ## Getting Started
 
