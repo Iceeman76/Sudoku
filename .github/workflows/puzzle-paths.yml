@@ -1,0 +1,56 @@
+name: Puzzle file paths
+on:
+  pull_request:
+    paths:
+      - Sudoku/Program.cs
+      - .github/workflows/puzzle-paths.yml
+
+permissions:
+  contents: read
+
+jobs:
+  paths:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+      - run: dotnet build Sudoku/Sudoku.csproj -c Release
+      - name: Check CLI file paths
+        shell: pwsh
+        run: |
+          $app = (Resolve-Path Sudoku/bin/Release/net11.0/Sudoku.dll).Path
+          $root = Join-Path $env:RUNNER_TEMP 'puzzle-tests'
+          $work = Join-Path $root 'input'
+          $nested = Join-Path 'Puzzles' 'svenska åäö'
+          $relative = Join-Path $nested 'easy.txt'
+          $outside = Join-Path $root 'input-other/easy.txt'
+          New-Item -ItemType Directory -Path (Join-Path $work $nested), (Split-Path $outside) -Force
+          Copy-Item Sudoku/Puzzles/Easy50.txt $outside
+          Set-Location $work
+          Copy-Item $outside $relative
+          Copy-Item $outside 'easy.txt'
+
+          function Test-PuzzlePath([string]$Path, [string]$Expected) {
+            $result = & dotnet $app $Path 1 1
+            if ($LASTEXITCODE -ne 0 -or $result -notcontains $Expected) {
+              throw "Unexpected result for $Path - $result"
+            }
+          }
+
+          Test-PuzzlePath 'easy.txt' 'Puzzle count: 1'
+          Test-PuzzlePath $relative 'Puzzle count: 1'
+          Test-PuzzlePath (Join-Path $work $relative) 'Puzzle count: 1'
+          Test-PuzzlePath (Join-Path '..' 'input-other/easy.txt') 'Invalid puzzle file path.'
+          Test-PuzzlePath $outside 'Invalid puzzle file path.'
+          Test-PuzzlePath 'Puzzles' 'Invalid puzzle file path.'
+          $kind = if ($IsWindows) { 'Junction' } else { 'SymbolicLink' }
+          New-Item -ItemType $kind -Path linked -Target (Split-Path $outside)
+          Test-PuzzlePath 'linked/easy.txt' 'Invalid puzzle file path.'
