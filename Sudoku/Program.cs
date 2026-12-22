@@ -49,8 +49,7 @@ public static class Program
         var baseDirectory = Path.GetFullPath(Environment.CurrentDirectory);
         var fullPuzzlePath = Path.GetFullPath(Path.Combine(baseDirectory, puzzleFile));
 
-        if (!fullPuzzlePath.StartsWith(baseDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
-            !string.Equals(fullPuzzlePath, baseDirectory, StringComparison.Ordinal))
+        if (!fullPuzzlePath.StartsWith(baseDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal))
         {
             Console.WriteLine("Invalid puzzle file path.");
             return;
