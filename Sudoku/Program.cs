@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.IO;
 
 namespace DotNetLab.Sudoku;
 
@@ -45,10 +46,19 @@ public static class Program
     public static void Main(string[] args)
     {
         var puzzleFile = args[0];
+        var baseDirectory = Path.GetFullPath(Environment.CurrentDirectory);
+        var fullPuzzlePath = Path.GetFullPath(Path.Combine(baseDirectory, puzzleFile));
+
+        if (!fullPuzzlePath.StartsWith(baseDirectory + Path.DirectorySeparatorChar, StringComparison.Ordinal) &&
+            !string.Equals(fullPuzzlePath, baseDirectory, StringComparison.Ordinal))
+        {
+            Console.WriteLine("Invalid puzzle file path.");
+            return;
+        }
 
         var threadCount = args.Length >= 2 ? int.Parse(args[1]) : 4;
         var puzzleCount = args.Length >= 3 ? int.Parse(args[2]) : 400_000;
 
-        SolveFile(puzzleFile, puzzleCount, threadCount);
+        SolveFile(fullPuzzlePath, puzzleCount, threadCount);
     }
 }
