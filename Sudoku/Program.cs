@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.IO;
 
 namespace DotNetLab.Sudoku;
 
@@ -42,13 +43,52 @@ public static class Program
         Console.WriteLine(new string('-', 104));
     }
 
+    private static bool IsPuzzleFile(string baseDirectory, string fullPath)
+    {
+        var prefix = Path.EndsInDirectorySeparator(baseDirectory)
+            ? baseDirectory
+            : baseDirectory + Path.DirectorySeparatorChar;
+
+        if (!fullPath.StartsWith(prefix, StringComparison.Ordinal))
+            return false;
+
+        var file = new FileInfo(fullPath);
+        if (!file.Exists || file.LinkTarget is not null)
+            return false;
+
+        // A link in any subdirectory can redirect a path outside the working directory.
+        for (var directory = file.Directory; directory is not null; directory = directory.Parent)
+        {
+            if (directory.FullName.Equals(baseDirectory, StringComparison.Ordinal))
+                return true;
+
+            if (!directory.Exists || directory.LinkTarget is not null)
+                return false;
+        }
+
+        return false;
+    }
+
     public static void Main(string[] args)
     {
-        var puzzleFile = args[0];
+        if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
+        {
+            Console.WriteLine("Missing puzzle file path.");
+            return;
+        }
+
+        var baseDirectory = Environment.CurrentDirectory;
+        var fullPuzzlePath = Path.GetFullPath(args[0], baseDirectory);
+
+        if (!IsPuzzleFile(baseDirectory, fullPuzzlePath))
+        {
+            Console.WriteLine("Invalid puzzle file path.");
+            return;
+        }
 
         var threadCount = args.Length >= 2 ? int.Parse(args[1]) : 4;
         var puzzleCount = args.Length >= 3 ? int.Parse(args[2]) : 400_000;
 
-        SolveFile(puzzleFile, puzzleCount, threadCount);
+        SolveFile(fullPuzzlePath, puzzleCount, threadCount);
     }
 }
